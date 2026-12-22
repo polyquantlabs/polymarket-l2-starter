@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible Polymarket Historical Orderbook, Fee-Drag & Chainlink TWAP-60 Analysis (DuckDB)."""
+"""Reproducible Raw-Tick Polymarket Orderbook, Fee-Drag & Chainlink TWAP-60 Analysis (DuckDB)."""
 
 import duckdb
 
@@ -8,8 +8,8 @@ con = duckdb.connect(":memory:")
 print("=== 1. Quadratic Taker Fee Drag by Market Regime ===")
 for row in con.execute("""
     SELECT CASE
-               WHEN fee_rate >= 0.04 THEN 'BTC 5m/15m (0.05 Maker Shield)'
-               WHEN fee_rate > 0.0 THEN 'Crypto 0.01 + 150ms Speed-Bump'
+               WHEN fee_rate >= 0.04 THEN 'BTC Short-Window (0.05 Maker Shield)'
+               WHEN fee_rate > 0.0 THEN 'Crypto (0.01 Quadratic Fee)'
                ELSE 'Event Contract (0.00 Zero Fee)'
            END AS fee_regime,
            COUNT(*) AS trades,
@@ -19,25 +19,25 @@ for row in con.execute("""
     GROUP BY 1
     ORDER BY volume_usd DESC
 """).fetchall():
-    print(f"  {row[0]:<34} trades={row[1]:<5} vol=${row[2]:<10,.2f} est_fees=${row[3]:,.2f}")
+    print(f"  {row[0]:<36} trades={row[1]:<5} vol=${row[2]:<10,.2f} est_fees=${row[3]:,.2f}")
 
-print("\n=== 2. Binance/Coinbase 250ms Order-Flow Imbalance vs. Polymarket Buy Share ===")
+print("\n=== 2. Nanosecond ASOF JOIN: Aligning CLOB Fills to Raw Binance/Coinbase Spot Ticks ===")
 for row in con.execute("""
-    SELECT CASE
-               WHEN cex_ofi_250ms > 1000 THEN 'Positive CEX OFI (>+$1k/250ms)'
-               WHEN cex_ofi_250ms < -1000 THEN 'Negative CEX OFI (<-$1k/250ms)'
-               ELSE 'Neutral CEX OFI'
-           END AS binance_coinbase_lead,
-           COUNT(*) AS clob_trades,
-           ROUND(
-               100.0 * SUM(CASE WHEN side = 'BUY' THEN size ELSE 0 END) / NULLIF(SUM(size), 0),
-               1
-           ) AS clob_buy_pct
-    FROM read_parquet('sample_data/clob_trades_sample.parquet')
-    WHERE symbol IN ('BTC', 'ETH', 'SOL', 'XRP') AND cex_mid > 0
+    SELECT t.symbol,
+           COUNT(*) AS clob_fills,
+           ROUND(AVG(ABS(t.received_utc_ns - c.received_utc_ns) / 1e6), 2) AS avg_sync_delta_ms,
+           ROUND(AVG(c.ask - c.bid), 4) AS avg_spot_cex_spread_usd
+    FROM read_parquet('sample_data/clob_trades_sample.parquet') t
+    ASOF JOIN read_parquet('sample_data/cex_ticks_sample.parquet') c
+      ON t.symbol = c.symbol AND t.received_utc_ns >= c.received_utc_ns
+    WHERE t.symbol IN ('BTC', 'ETH', 'SOL', 'XRP')
     GROUP BY 1
+    ORDER BY clob_fills DESC
 """).fetchall():
-    print(f"  {row[0]:<34} trades={row[1]:<5} buy_share={row[2]}%")
+    print(
+        f"  {row[0]:<6} fills={row[1]:<5} "
+        f"mean_tick_age={row[2]} ms   spot_spread=${row[3]}"
+    )
 
 print("\n=== 3. Chainlink 60s TWAP Settlement Feed vs. Spot CEX Basis (bps) ===")
 for row in con.execute("""
