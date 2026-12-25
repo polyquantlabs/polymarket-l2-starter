@@ -1,10 +1,12 @@
 # Polymarket & Kalshi Historical L2 Orderbook & Trade Starter Kit (Schema v2)
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/polyquantlabs/polymarket-l2-starter/blob/main/notebooks/polymarket_passive_maker_backtest.ipynb) [![PyPI](https://img.shields.io/pypi/v/polyquant-labs.svg)](https://pypi.org/project/polyquant-labs/)
+
 Public prediction-market REST APIs return 1-minute midpoint history but do not retain
 historical L2 orderbook deltas, resting L1/L2 queue sizes, or sequence/clock-hygiene
 metadata needed to backtest passive limit-order execution and adverse selection.
 
-Published by **[PolyQuant Labs](https://polyquantlabs.com)** (8.10B+ archived records across 460+
+Published by **[PolyQuant Labs](https://polyquantlabs.com)** (8.13B+ archived records across 3,480+
 Polymarket & Kalshi US markets), this MIT-licensed starter kit includes **Schema v2**
 event-level & snapshot Parquet slices for **Python, Rust, C++, TypeScript, or DuckDB**:
 
@@ -25,33 +27,35 @@ event-level & snapshot Parquet slices for **Python, Rust, C++, TypeScript, or Du
      and `oracle_twap_ticks_sample.parquet`.
    *(Note: Polymarket's public CLOB WebSocket broadcasts aggregated L2 size per price
    level rather than L3 individual order counts per level.)*
-2. **`analyze_microstructure.py`** — Reproducible DuckDB queries:
+2. **`analyze_microstructure.py` & `notebooks/polymarket_passive_maker_backtest.ipynb`**:
    - Book, sequence contiguity & clock-hygiene invariants check
-   - Fill-time fee drag & multi-level sweep vs. L1 hit breakdown
+   - Deterministic L2 book reconstruction via `polyquant_labs.replay_l2_book()`
    - **Causal forward-only `ASOF` post-fill markout (`b.ts_ms >= fill_ts + horizon`)**
      grouped by `time_to_resolution_s` (final hour `<1h` vs. mid-life `>=1h`)
-3. **`sync_lake_client.py`** — Incremental Parquet mirror for the **8.10B+-row**
-   archive with SHA-256 verification and HTTP Byte-Range (`206 Partial Content`) support.
+3. **Python SDK & Claude Code / Cursor MCP Server (`pip install polyquant-labs`)**:
+   - CLI (`polyquant sync-parquet --sample-day`) & MCP Server (`polyquant-mcp`).
 
 ---
 
-## Quickstart (Run Locally in 10 Seconds)
+## Quickstart (Run Locally or in Google Colab in 10 Seconds)
 
 ```bash
-pip install duckdb
+pip install polyquant-labs duckdb
 python3 analyze_microstructure.py
 ```
 
 ---
 
-## Free Sandbox API Key & Full 8.10B+-Row Parquet Archive
+## Free 24-Hour Historical Sample Day & Full 8.13B+-Row Archive
 
-- **Test live Parquet downloads & DuckDB `HTTP Range (206)` queries for free:**
-  Mint an instant `pq_sandbox_...` key at **[https://polyquantlabs.com/#sandbox](https://polyquantlabs.com/#sandbox)** (or via
-  `curl -X POST https://polyquantlabs.com/api/v1/auth/sandbox-key -H "Content-Type: application/json" -d '{"email":"you@domain.com"}'`).
-- **Mirror live or historical partitions from the 8.10B+-row archive:**
+- **Download a complete 24-hour historical day (`2026-12-23`) free:**
+  Mint an instant `pq_sandbox_...` key at **[https://polyquantlabs.com/#sandbox](https://polyquantlabs.com/#sandbox)** or run:
 
 ```bash
-export POLYQUANT_INTERNAL_TOKEN="pq_sandbox_or_pq_quant_key"
-python3 sync_lake_client.py --base-url https://polyquantlabs.com --mode sync-parquet --out-dir ./lake
+polyquant sandbox-key --email you@domain.com
+export POLYQUANT_API_KEY="pq_sandbox_..."
+polyquant sync-parquet --sample-day --out-dir ./lake
 ```
+
+- **Full 28+ Day Historical Backtest Pass (`$129` one-time) or Live API (`$199/mo`):**
+  **[https://polyquantlabs.com/#pricing](https://polyquantlabs.com/#pricing)** • Guides: **[https://polyquantlabs.com/guides](https://polyquantlabs.com/guides)**
