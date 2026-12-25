@@ -4,7 +4,7 @@ Public prediction-market REST APIs return 1-minute midpoint history but do not r
 historical L2 orderbook deltas, resting L1/L2 queue sizes, or sequence/clock-hygiene
 metadata needed to backtest passive limit-order execution and adverse selection.
 
-Published by **[PolyQuant Labs](https://polyquantlabs.com)** (6.58B+ archived records across 460+
+Published by **[PolyQuant Labs](https://polyquantlabs.com)** (8.10B+ archived records across 460+
 Polymarket & Kalshi US markets), this MIT-licensed starter kit includes **Schema v2**
 event-level & snapshot Parquet slices for **Python, Rust, C++, TypeScript, or DuckDB**:
 
@@ -30,7 +30,7 @@ event-level & snapshot Parquet slices for **Python, Rust, C++, TypeScript, or Du
    - Fill-time fee drag & multi-level sweep vs. L1 hit breakdown
    - **Causal forward-only `ASOF` post-fill markout (`b.ts_ms >= fill_ts + horizon`)**
      grouped by `time_to_resolution_s` (final hour `<1h` vs. mid-life `>=1h`)
-3. **`sync_lake_client.py`** — Incremental Parquet mirror for the **6.58B+-row**
+3. **`sync_lake_client.py`** — Incremental Parquet mirror for the **8.10B+-row**
    archive with SHA-256 verification and HTTP Byte-Range (`206 Partial Content`) support.
 
 ---
@@ -44,14 +44,14 @@ python3 analyze_microstructure.py
 
 ---
 
-## Free `0x` Wallet Markout X-Ray & Full 6.58B+-Row Parquet Archive
+## Free Sandbox API Key & Full 8.10B+-Row Parquet Archive
 
-- **Audit any Polymarket `0x` wallet for free (`3/day`, no wallet connect):**
-  Causal forward-only post-fill markouts across sub-second to settlement horizons,
-  final-hour vs. mid-life breakdown, and Maker vs. Taker fees at **[https://polyquantlabs.com](https://polyquantlabs.com)**.
-- **Mirror the full 6.58B+-row Zstd-Parquet Archive:**
+- **Test live Parquet downloads & DuckDB `HTTP Range (206)` queries for free:**
+  Mint an instant `pq_sandbox_...` key at **[https://polyquantlabs.com/#sandbox](https://polyquantlabs.com/#sandbox)** (or via
+  `curl -X POST https://polyquantlabs.com/api/v1/auth/sandbox-key -H "Content-Type: application/json" -d '{"email":"you@domain.com"}'`).
+- **Mirror live or historical partitions from the 8.10B+-row archive:**
 
 ```bash
-export POLYQUANT_INTERNAL_TOKEN="pq_quant_your_api_key"
+export POLYQUANT_INTERNAL_TOKEN="pq_sandbox_or_pq_quant_key"
 python3 sync_lake_client.py --base-url https://polyquantlabs.com --mode sync-parquet --out-dir ./lake
 ```
